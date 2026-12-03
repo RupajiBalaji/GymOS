@@ -1,0 +1,192 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #F5F4EF;
+  --surface: #FFFFFF;
+  --surface-2: #EFEDE6;
+  --border: #DAD7CD;
+  --text: #14161A;
+  --muted: #5E636D;
+  --accent: #4D6A00;
+  --accent-contrast: #FFFFFF;
+  --accent-soft: #E6F0C2;
+  --ember: #C2410C;
+  --ember-soft: #FDE6DA;
+  --success: #0E8F5A;
+  --success-soft: #D6F2E4;
+  --danger: #C62839;
+  --danger-soft: #FBDADD;
+  --info: #1F6FD1;
+  --info-soft: #DCEAFB;
+  --ring: #4D6A00;
+  --radius: 14px;
+}
+
+.dark {
+  --bg: #0B0C0E;
+  --surface: #121418;
+  --surface-2: #1A1D23;
+  --border: #262A32;
+  --text: #F2F0EA;
+  --muted: #8B909A;
+  --accent: #C8F031;
+  --accent-contrast: #0B0C0E;
+  --accent-soft: #25300A;
+  --ember: #FF6B35;
+  --ember-soft: #3A1E12;
+  --success: #3DDC97;
+  --success-soft: #0F2E22;
+  --danger: #FF4D5E;
+  --danger-soft: #3A1519;
+  --info: #5AA9FF;
+  --info-soft: #12263F;
+  --ring: #C8F031;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-accent-soft: var(--accent-soft);
+  --color-ember: var(--ember);
+  --color-ember-soft: var(--ember-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature Iron & Ember gym floor hatch pattern */
+.bg-gym-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--border) 35%, transparent) 0px,
+    color-mix(in srgb, var(--border) 35%, transparent) 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+/* Ticket-stub notch styling for Member Pass */
+.ticket-divider {
+  position: relative;
+  border-top: 1px dashed var(--border);
+}
+
+.ticket-divider::before,
+.ticket-divider::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.ticket-divider::before {
+  left: -26px;
+}
+
+.ticket-divider::after {
+  right: -26px;
+}
+
+/* Subtle flame pulse */
+@keyframes flame-pulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.animate-flame {
+  animation: flame-pulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print stylesheet for A4 QR Poster */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  #qr-poster-print,
+  #qr-poster-print * {
+    visibility: visible !important;
+  }
+  #qr-poster-print {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 24mm !important;
+    background: #FFFFFF !important;
+    color: #14161A !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}

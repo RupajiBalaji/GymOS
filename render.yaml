@@ -1,0 +1,14 @@
+# Render Blueprint. New + -> Blueprint -> select repo. Zero env vars required (frontend-only mode).
+services:
+  - type: web
+    name: gymos
+    runtime: node
+    region: singapore
+    plan: starter
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
