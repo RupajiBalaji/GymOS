@@ -295,7 +295,7 @@ export function StaffShell({
           </div>
         </header>
 
-        <main id="main-content" className="mx-auto w-full max-w-[1280px] flex-1 p-4 lg:p-6">
+        <main id="main-content" className="mx-auto w-full max-w-[1280px] flex-1 p-4 pb-16 lg:p-6 lg:pb-16">
           {children}
         </main>
       </div>

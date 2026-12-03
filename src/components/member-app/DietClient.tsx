@@ -363,8 +363,9 @@ export function DietClient({
               <Droplets className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-mono text-lg font-bold text-text tabular-nums">
-                {waterMl} <span className="text-xs font-normal text-muted">/ {target.water_ml} ml</span>
+              <p className="font-mono text-base sm:text-lg font-bold text-text tabular-nums whitespace-nowrap">
+                {waterMl}{' '}
+                <span className="text-xs font-normal text-muted">/ {target.water_ml} ml</span>
               </p>
               <p className="text-xs text-muted">Water intake</p>
             </div>
@@ -424,7 +425,9 @@ export function DietClient({
                         <span className="font-mono text-xs text-muted">×{item.qty}</span>
                       </p>
                       <p className="font-mono text-[11px] text-muted">
-                        P {item.protein_g}g · C {item.carbs_g}g · F {item.fat_g}g
+                        P {Math.round(item.protein_g * 10) / 10}g · C{' '}
+                        {Math.round(item.carbs_g * 10) / 10}g · F{' '}
+                        {Math.round(item.fat_g * 10) / 10}g
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
