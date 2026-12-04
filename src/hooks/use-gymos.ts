@@ -4,11 +4,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   getClientAuthContext,
   getDbRevision,
-  initFrameSession,
+  getGymBySlug,
   subscribeAuth,
   subscribeDb,
   type ClientAuthContext,
 } from '@/lib/api';
+import type { AppRole, Gym } from '@/types/domain';
 
 const EMPTY_AUTH: ClientAuthContext = {
   user: null,
@@ -21,7 +22,6 @@ const EMPTY_AUTH: ClientAuthContext = {
 export function useHydrated(): boolean {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
-    initFrameSession();
     setHydrated(true);
   }, []);
   return hydrated;
@@ -32,17 +32,86 @@ export function useDbVersion(): number {
 }
 
 export function useAuth(): { hydrated: boolean; ctx: ClientAuthContext } {
-  const hydrated = useHydrated();
   useDbVersion();
+  const [hydrated, setHydrated] = useState(false);
   const [ctx, setCtx] = useState<ClientAuthContext>(EMPTY_AUTH);
 
   useEffect(() => {
-    const refresh = () => {
-      setCtx(getClientAuthContext());
+    let active = true;
+    const refresh = async () => {
+      try {
+        const next = await getClientAuthContext();
+        if (active) {
+          setCtx(next);
+          setHydrated(true);
+        }
+      } catch {
+        if (active) {
+          setCtx(EMPTY_AUTH);
+          setHydrated(true);
+        }
+      }
     };
-    refresh();
-    return subscribeAuth(refresh);
+    void refresh();
+    const unsub = subscribeAuth(() => {
+      void refresh();
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
   }, []);
 
   return { hydrated, ctx };
+}
+
+export function useGym(slug: string): {
+  gym: Gym | null;
+  role: AppRole | null;
+  loading: boolean;
+} {
+  const { hydrated, ctx } = useAuth();
+  const version = useDbVersion();
+  const [state, setState] = useState<{
+    gym: Gym | null;
+    role: AppRole | null;
+    loading: boolean;
+  }>({ gym: null, role: null, loading: true });
+
+  useEffect(() => {
+    let active = true;
+    if (!slug) {
+      setState({ gym: null, role: null, loading: false });
+      return;
+    }
+    if (!hydrated) {
+      setState((prev) => ({ ...prev, loading: true }));
+      return;
+    }
+    if (!ctx.user) {
+      setState({ gym: null, role: null, loading: false });
+      return;
+    }
+    setState((prev) => ({ ...prev, loading: true }));
+    void getGymBySlug(slug)
+      .then((res) => {
+        if (active) {
+          setState({
+            gym: res?.gym ?? null,
+            role: res?.role ?? null,
+            loading: false,
+          });
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setState({ gym: null, role: null, loading: false });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, hydrated, ctx.user?.id, version]);
+
+  return state;
 }

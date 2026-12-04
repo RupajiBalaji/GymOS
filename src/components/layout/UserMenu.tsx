@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { KeyRound, LogOut, ArrowLeftRight, User } from 'lucide-react';
-import { mockSignOut } from '@/lib/api';
+import { signOut } from '@/lib/api';
 import { Avatar } from '@/components/shared/Avatar';
 import {
   DropdownMenu,
@@ -33,9 +33,19 @@ export function UserMenu({
   profileHref?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
 
-  const handleSignOut = () => {
-    mockSignOut();
+  const handleSignOut = async () => {
+    await signOut();
+    if (pathname.startsWith('/admin')) {
+      router.push('/admin/login');
+      return;
+    }
+    const gymMatch = pathname.match(/^\/gym\/([^/]+)/);
+    if (gymMatch) {
+      router.push(`/gym/${gymMatch[1]}/login`);
+      return;
+    }
     router.push('/login');
   };
 

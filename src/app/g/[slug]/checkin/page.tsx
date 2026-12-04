@@ -1,25 +1,39 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
+import { getGymPublicInfo } from '@/lib/api';
+import type { Gym } from '@/types/domain';
 import { QrCheckinClient } from '@/components/member-app/QrCheckinClient';
 
 function QrCheckinContent() {
   const params = useParams<{ slug: string }>();
   const sp = useSearchParams();
   const { hydrated, ctx } = useAuth();
+  const [gym, setGym] = useState<Gym | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  if (!hydrated) {
+  useEffect(() => {
+    let active = true;
+    void getGymPublicInfo(params.slug).then((g) => {
+      if (active) {
+        setGym(g);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [params.slug]);
+
+  if (!hydrated || loading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-bg">
         <div className="h-16 w-16 animate-pulse rounded-full bg-surface-2" />
       </main>
     );
   }
-
-  const gym = getDb().gyms.find((g) => g.slug === params.slug);
 
   return (
     <QrCheckinClient

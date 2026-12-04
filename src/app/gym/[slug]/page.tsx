@@ -13,8 +13,8 @@ import {
   QrCode,
   ArrowUpRight,
 } from 'lucide-react';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb, gymDashboard } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { gymDashboard } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatCard } from '@/components/shared/StatCard';
 import { CrowdMeter } from '@/components/shared/CrowdMeter';
@@ -44,19 +44,33 @@ export default function GymDashboardPage() {
     expiringMembers: MemberOverview[];
     recentCheckins: FeedItem[];
   } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
-  const gym = hydrated ? getDb().gyms.find((g) => g.slug === slug) : null;
+  const { gym } = useGym(slug);
 
   useEffect(() => {
     if (!gym) return;
     let active = true;
-    gymDashboard(gym.id).then((res) => {
-      if (active) setBundle(res);
-    }).catch(() => {});
+    setLoadError(null);
+    gymDashboard(gym.id)
+      .then((res) => {
+        if (active) setBundle(res);
+      })
+      .catch((err) => {
+        if (active) setLoadError(err instanceof Error ? err.message : 'Failed to load dashboard');
+      });
     return () => {
       active = false;
     };
   }, [gym?.id, dbVersion, gym]);
+
+  if (loadError) {
+    return (
+      <div className="rounded-[14px] border border-danger/30 bg-danger-soft p-6 text-sm text-danger">
+        {loadError}
+      </div>
+    );
+  }
 
   if (!hydrated || !gym || !bundle) {
     return <DashboardSkeleton />;

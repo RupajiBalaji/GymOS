@@ -1,28 +1,55 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
+import { useEffect, useState } from 'react';
+import { useParams, usePathname, useRouter } from 'next/navigation';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { listGymShifts } from '@/lib/api';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { DashboardSkeleton } from '@/components/shared/Skeletons';
 import { Forbidden403 } from '@/components/shared/Forbidden403';
 
 export default function GymLayout({ children }: { children: React.ReactNode }) {
   const params = useParams<{ slug: string }>();
+  const pathname = usePathname();
   const router = useRouter();
   const { hydrated, ctx } = useAuth();
-  useDbVersion();
+  const dbVersion = useDbVersion();
 
   const slug = params.slug;
+  const isLoginRoute = pathname === `/gym/${slug}/login`;
+  const { gym, role, loading: gymLoading } = useGym(isLoginRoute ? '' : slug);
+  const [pendingShiftsCount, setPendingShiftsCount] = useState(0);
 
   useEffect(() => {
-    if (hydrated && !ctx.user) {
-      router.replace(`/login?next=${encodeURIComponent(`/gym/${slug}`)}`);
+    if (!isLoginRoute && hydrated && !ctx.user) {
+      router.replace(
+        `/gym/${slug}/login?next=${encodeURIComponent(pathname || `/gym/${slug}`)}`
+      );
     }
-  }, [hydrated, ctx.user, router, slug]);
+  }, [isLoginRoute, hydrated, ctx.user, router, slug, pathname]);
 
-  if (!hydrated || !ctx.user) {
+  useEffect(() => {
+    if (isLoginRoute || !gym?.id) return;
+    let active = true;
+    void listGymShifts(gym.id)
+      .then((res) => {
+        if (active) {
+          setPendingShiftsCount(
+            res.outgoing.length + res.incomingMembers.length
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isLoginRoute, gym?.id, dbVersion]);
+
+  if (isLoginRoute) {
+    return <>{children}</>;
+  }
+
+  if (!hydrated || !ctx.user || gymLoading) {
     return (
       <div className="min-h-screen bg-bg p-6">
         <DashboardSkeleton />
@@ -30,31 +57,14 @@ export default function GymLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const db = getDb();
-  const gym = db.gyms.find((g) => g.slug === slug);
-  if (!gym) {
+  if (!gym || !role) {
     return (
       <Forbidden403
-        title="Gym Not Found"
-        description={`No gym exists with slug "${slug}".`}
+        title="Gym Access Denied"
+        description={`No accessible gym found for slug "${slug}".`}
       />
     );
   }
-
-  const staffRole = ctx.staffRoles.find((r) => r.gym_id === gym.id);
-  if (!ctx.isPlatformAdmin && !staffRole) {
-    return (
-      <Forbidden403
-        title="403 — Gym Access Denied"
-        description={`You don't have staff access to ${gym.name}.`}
-      />
-    );
-  }
-
-  const role = ctx.isPlatformAdmin ? 'platform_admin' : staffRole!.role;
-  const pendingShiftsCount =
-    db.shift_requests.filter((s) => s.from_gym_id === gym.id && s.status === 'pending').length +
-    db.members.filter((m) => m.gym_id === gym.id && m.state === 'pending').length;
 
   const userName = ctx.profile?.full_name || ctx.user.email;
 

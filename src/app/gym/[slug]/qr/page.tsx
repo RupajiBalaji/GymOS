@@ -1,8 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { getGymCheckinKey } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { QrPosterClient } from '@/components/members/QrPosterClient';
@@ -10,15 +11,27 @@ import { QrPosterClient } from '@/components/members/QrPosterClient';
 export default function QrPosterPage() {
   const params = useParams<{ slug: string }>();
   const { hydrated, ctx } = useAuth();
-  useDbVersion();
+  const dbVersion = useDbVersion();
+  const { gym, loading } = useGym(params.slug);
+  const [secret, setSecret] = useState<string | null>(null);
 
-  if (!hydrated) return <TableSkeleton />;
+  useEffect(() => {
+    if (!gym?.id) return;
+    let active = true;
+    void getGymCheckinKey(gym.id)
+      .then((key) => {
+        if (active) setSecret(key);
+      })
+      .catch(() => {
+        if (active) setSecret('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [gym?.id, dbVersion]);
 
-  const db = getDb();
-  const gym = db.gyms.find((g) => g.slug === params.slug);
-  if (!gym) return null;
+  if (!hydrated || loading || !gym || secret === null) return <TableSkeleton />;
 
-  const secret = db.gym_secrets.find((s) => s.gym_id === gym.id)?.checkin_key ?? '';
   const staffRole = ctx.staffRoles.find((r) => r.gym_id === gym.id);
   const isOwner = ctx.isPlatformAdmin || staffRole?.role === 'gym_owner';
 

@@ -1,8 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
+import { useAuth, useGym } from '@/hooks/use-gymos';
+import { listPlansWithCounts } from '@/lib/api';
+import type { Plan } from '@/types/domain';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { AddMemberForm } from '@/components/members/AddMemberForm';
@@ -11,17 +13,25 @@ export default function NewMemberPage() {
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
   const { hydrated } = useAuth();
-  useDbVersion();
+  const { gym } = useGym(slug);
+  const [plans, setPlans] = useState<Plan[] | null>(null);
 
-  if (!hydrated) return <TableSkeleton />;
+  useEffect(() => {
+    if (!gym) return;
+    let active = true;
+    void listPlansWithCounts(gym.id)
+      .then((all) => {
+        if (active) setPlans(all.filter((p) => p.is_active));
+      })
+      .catch(() => {
+        if (active) setPlans([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [gym]);
 
-  const db = getDb();
-  const gym = db.gyms.find((g) => g.slug === slug);
-  if (!gym) return null;
-
-  const plans = db.plans
-    .filter((p) => p.gym_id === gym.id && p.is_active)
-    .sort((a, b) => a.duration_days - b.duration_days);
+  if (!hydrated || !gym || plans === null) return <TableSkeleton />;
 
   return (
     <div>

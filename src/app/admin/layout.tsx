@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth, useDbVersion } from '@/hooks/use-gymos';
 import { StaffShell } from '@/components/layout/StaffShell';
 import { DashboardSkeleton } from '@/components/shared/Skeletons';
@@ -9,14 +9,21 @@ import { Forbidden403 } from '@/components/shared/Forbidden403';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { hydrated, ctx } = useAuth();
   useDbVersion();
 
+  const isLoginRoute = pathname === '/admin/login';
+
   useEffect(() => {
-    if (hydrated && !ctx.user) {
-      router.replace('/login?next=/admin');
+    if (!isLoginRoute && hydrated && !ctx.user) {
+      router.replace('/admin/login');
     }
-  }, [hydrated, ctx.user, router]);
+  }, [isLoginRoute, hydrated, ctx.user, router]);
+
+  if (isLoginRoute) {
+    return <>{children}</>;
+  }
 
   if (!hydrated || !ctx.user) {
     return (

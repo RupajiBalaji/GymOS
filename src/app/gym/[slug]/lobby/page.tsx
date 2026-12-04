@@ -1,53 +1,67 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { getGymCheckinKey, gymDashboard, listAnnouncements } from '@/lib/api';
+import type { Announcement } from '@/types/domain';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { LobbyClient } from '@/components/members/LobbyClient';
 
 export default function LobbyPage() {
   const params = useParams<{ slug: string }>();
   const { hydrated } = useAuth();
-  useDbVersion();
+  const dbVersion = useDbVersion();
+  const { gym, loading } = useGym(params.slug);
+  const [bundle, setBundle] = useState<{
+    secret: string;
+    crowd: number;
+    announcements: Announcement[];
+    checkins: Array<{
+      id: string;
+      checked_in_at: string;
+      members: { full_name: string } | null;
+    }>;
+  } | null>(null);
 
-  if (!hydrated) return <TableSkeleton />;
+  useEffect(() => {
+    if (!gym?.id) return;
+    let active = true;
+    void Promise.all([
+      getGymCheckinKey(gym.id),
+      gymDashboard(gym.id),
+      listAnnouncements(gym.id),
+    ])
+      .then(([secret, dash, announcements]) => {
+        if (!active) return;
+        setBundle({
+          secret,
+          crowd: Number(dash.dashboard.in_gym_now ?? 0),
+          announcements,
+          checkins: dash.recentCheckins.slice(0, 8).map((c) => ({
+            id: c.id,
+            checked_in_at: c.checked_in_at,
+            members: { full_name: c.members?.full_name ?? 'Member' },
+          })),
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [gym?.id, dbVersion]);
 
-  const db = getDb();
-  const gym = db.gyms.find((g) => g.slug === params.slug);
-  if (!gym) return null;
-
-  const secret = db.gym_secrets.find((s) => s.gym_id === gym.id)?.checkin_key ?? '';
-  const memberMap = new Map(db.members.map((m) => [m.id, m.full_name]));
-  const checkins = db.checkins
-    .filter((c) => c.gym_id === gym.id)
-    .sort((a, b) => b.checked_in_at.localeCompare(a.checked_in_at))
-    .slice(0, 8)
-    .map((c) => ({
-      id: c.id,
-      checked_in_at: c.checked_in_at,
-      members: { full_name: memberMap.get(c.member_id) ?? 'Member' },
-    }));
-
-  const cutoff = Date.now() - 90 * 60_000;
-  const crowd = db.checkins.filter(
-    (c) => c.gym_id === gym.id && new Date(c.checked_in_at).getTime() > cutoff,
-  ).length;
-
-  const announcements = db.announcements
-    .filter((a) => a.gym_id === gym.id)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .slice(0, 3);
+  if (!hydrated || loading || !gym || !bundle) return <TableSkeleton />;
 
   return (
     <LobbyClient
       slug={gym.slug}
       gymName={gym.name}
       capacity={gym.capacity}
-      checkinKey={secret}
-      checkins={checkins}
-      crowd={crowd}
-      announcements={announcements}
+      checkinKey={bundle.secret}
+      crowd={bundle.crowd}
+      checkins={bundle.checkins}
+      announcements={bundle.announcements}
     />
   );
 }

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb, getMemberDetail } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { getMemberDetail } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { MemberDetailClient } from '@/components/members/MemberDetailClient';
@@ -24,7 +24,7 @@ export default function MemberDetailPage() {
   } | null>(null);
   const [notFoundState, setNotFoundState] = useState(false);
 
-  const gym = hydrated ? getDb().gyms.find((g) => g.slug === params.slug) : null;
+  const { gym } = useGym(params.slug);
 
   useEffect(() => {
     if (!gym) return;

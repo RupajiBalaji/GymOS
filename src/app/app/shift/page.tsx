@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth, useDbVersion } from '@/hooks/use-gymos';
 import { getMemberShiftData } from '@/lib/api';
-import { pickPrimaryMembership } from '../layout';
+import { pickPrimaryMembership } from '@/lib/membership';
 import { MemberHomeSkeleton } from '@/components/shared/Skeletons';
 import { ShiftClient } from '@/components/member-app/ShiftClient';
 import type { Gym, ShiftRequest } from '@/types/domain';

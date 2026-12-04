@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb, listGymShifts } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { listGymShifts } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { ShiftsClient, type ShiftRow } from '@/components/members/ShiftsClient';
@@ -20,7 +20,7 @@ export default function StaffShiftsPage() {
     plans: Plan[];
   } | null>(null);
 
-  const gym = hydrated ? getDb().gyms.find((g) => g.slug === params.slug) : null;
+  const { gym } = useGym(params.slug);
 
   useEffect(() => {
     if (!gym) return;

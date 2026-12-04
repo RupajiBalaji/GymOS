@@ -3,11 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import jsQR from 'jsqr';
-import { Camera, QrCode, Zap, Info } from 'lucide-react';
-import { toast } from 'sonner';
+import { Camera, QrCode, Info } from 'lucide-react';
 import { useAuth } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
-import { pickPrimaryMembership } from '../layout';
+import { getGymById, listActiveGyms } from '@/lib/api';
+import type { Gym } from '@/types/domain';
+import { pickPrimaryMembership } from '@/lib/membership';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
@@ -18,6 +18,28 @@ export default function MemberScanPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [targetGym, setTargetGym] = useState<Gym | null>(null);
+
+  const primary = pickPrimaryMembership(ctx.memberships);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      if (primary?.gym_id) {
+        const g = await getGymById(primary.gym_id);
+        if (active && g) {
+          setTargetGym(g);
+          return;
+        }
+      }
+      const all = await listActiveGyms();
+      if (active) setTargetGym(all[0] ?? null);
+    };
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [primary?.gym_id]);
 
   useEffect(() => {
     if (!cameraActive) return;
@@ -69,7 +91,7 @@ export default function MemberScanPage() {
         };
         raf = requestAnimationFrame(scanFrame);
       } catch {
-        setCameraError('Camera unavailable or permission denied. Use "Simulate Scan" below.');
+        setCameraError('Camera unavailable or permission denied. Allow camera access or ask the front desk to check you in.');
         setCameraActive(false);
       }
     };
@@ -85,27 +107,12 @@ export default function MemberScanPage() {
 
   if (!hydrated) return null;
 
-  const db = getDb();
-  const primary = pickPrimaryMembership(ctx.memberships);
-  const targetGym = (primary ? db.gyms.find((g) => g.id === primary.gym_id) : null) ?? db.gyms[0];
-  const secret = targetGym
-    ? db.gym_secrets.find((s) => s.gym_id === targetGym.id)?.checkin_key ?? ''
-    : '';
-
-  const handleSimulateScan = () => {
-    if (!targetGym) {
-      toast.error('No gym found');
-      return;
-    }
-    router.push(`/g/${targetGym.slug}/checkin?k=${encodeURIComponent(secret)}`);
-  };
-
   return (
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-2xl font-bold tracking-wide">Scan Wall QR</h1>
         <p className="text-xs text-muted">
-          Point your camera at the gym entrance QR poster, or simulate a scan in demo mode.
+          Point your camera at the gym entrance QR poster to record today&apos;s check-in.
         </p>
       </div>
 
@@ -115,7 +122,7 @@ export default function MemberScanPage() {
             <QrCode className="h-4 w-4 text-accent" />
             Check in at {targetGym?.name ?? 'Gym'}
           </CardTitle>
-          <CardDescription>Instant 1-tap or camera check-in</CardDescription>
+          <CardDescription>Instant camera QR check-in</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {cameraActive ? (
@@ -127,34 +134,28 @@ export default function MemberScanPage() {
             <div className="flex aspect-video flex-col items-center justify-center rounded-[12px] border border-dashed border-border bg-surface-2 p-6 text-center">
               <Camera className="mb-2 h-8 w-8 text-muted" />
               <p className="text-xs text-muted">
-                {cameraError || 'Camera preview is off. Start camera or use Simulate Scan.'}
+                {cameraError || 'Tap "Scan with Camera" below and point at the gym entrance QR poster.'}
               </p>
             </div>
           )}
 
-          <div className="grid gap-2.5">
-            <Button size="touch" onClick={handleSimulateScan}>
-              <Zap className="h-4 w-4" />
-              Simulate Scan at {targetGym?.name ?? 'Gym'}
-            </Button>
-            <Button
-              size="touch"
-              variant="outline"
-              onClick={() => {
-                setCameraError('');
-                setCameraActive((v) => !v);
-              }}
-            >
-              <Camera className="h-4 w-4" />
-              {cameraActive ? 'Stop Camera' : 'Scan with Camera'}
-            </Button>
-          </div>
+          <Button
+            size="touch"
+            className="w-full"
+            onClick={() => {
+              setCameraError('');
+              setCameraActive((v) => !v);
+            }}
+          >
+            <Camera className="h-4 w-4" />
+            {cameraActive ? 'Stop Camera' : 'Scan with Camera'}
+          </Button>
         </CardContent>
       </Card>
 
       <p className="flex items-start gap-1.5 text-xs text-muted">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-info" />
-        Demo mode: data lives in this browser. Scanning from another device works only after the backend is connected.
+        You can also scan the entrance QR poster directly with your phone&apos;s native camera app.
       </p>
     </div>
   );

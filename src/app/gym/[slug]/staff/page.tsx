@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb, gymStaffList } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { gymStaffList } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { Forbidden403 } from '@/components/shared/Forbidden403';
@@ -17,7 +17,7 @@ export default function StaffPage() {
   const [staff, setStaff] = useState<GymStaffMember[] | null>(null);
   const [forbidden, setForbidden] = useState(false);
 
-  const gym = hydrated ? getDb().gyms.find((g) => g.slug === params.slug) : null;
+  const { gym } = useGym(params.slug);
 
   useEffect(() => {
     if (!gym) return;

@@ -4,8 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from 'next/navigation';
 import { UserPlus } from 'lucide-react';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb, listMembers } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { listMembers } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,7 @@ function MembersContent() {
   const q = sp.get('q') || '';
 
   const [data, setData] = useState<{ members: MemberOverview[]; total: number } | null>(null);
-  const gym = hydrated ? getDb().gyms.find((g) => g.slug === slug) : null;
+  const { gym } = useGym(slug);
 
   useEffect(() => {
     if (!gym) return;

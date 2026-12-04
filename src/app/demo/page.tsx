@@ -1,18 +1,15 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Dumbbell,
   QrCode,
-  AlertCircle,
   ArrowRightLeft,
   CheckCircle2,
-  RotateCcw,
   ArrowLeft,
 } from 'lucide-react';
-import { toast } from 'sonner';
-import { getDb, resetDemoDb } from '@/lib/api';
+import { listActiveGyms } from '@/lib/api';
 import { useHydrated } from '@/hooks/use-gymos';
 import { Button } from '@/components/ui/button';
 
@@ -21,17 +18,20 @@ export default function LiveDemoStudioPage() {
   const deskRef = useRef<HTMLIFrameElement>(null);
   const memberRef = useRef<HTMLIFrameElement>(null);
 
-  const [deskSrc, setDeskSrc] = useState('/gym/ironforge-kukatpally?as=desk.ironforge@gymos.test');
-  const [memberSrc, setMemberSrc] = useState('/app?as=member1@gymos.test');
+  const [deskSrc, setDeskSrc] = useState('/gym/ironforge-kukatpally');
+  const [memberSrc, setMemberSrc] = useState('/app');
   const [nonce, setNonce] = useState(0);
+  const [ironforgeSlug, setIronforgeSlug] = useState('ironforge-kukatpally');
+
+  useEffect(() => {
+    void listActiveGyms().then((gyms) => {
+      if (gyms[0]?.slug) setIronforgeSlug(gyms[0].slug);
+    });
+  }, []);
 
   if (!hydrated) {
     return <div className="min-h-screen bg-bg" />;
   }
-
-  const db = getDb();
-  const ironforge = db.gyms[0];
-  const key = db.gym_secrets.find((s) => s.gym_id === ironforge?.id)?.checkin_key ?? '';
 
   const navigateDesk = (path: string) => {
     setDeskSrc(path);
@@ -41,14 +41,6 @@ export default function LiveDemoStudioPage() {
   const navigateMember = (path: string) => {
     setMemberSrc(path);
     setNonce((n) => n + 1);
-  };
-
-  const handleReset = () => {
-    resetDemoDb();
-    setDeskSrc('/gym/ironforge-kukatpally?as=desk.ironforge@gymos.test');
-    setMemberSrc('/app?as=member1@gymos.test');
-    setNonce((n) => n + 1);
-    toast.success('Demo data reset');
   };
 
   return (
@@ -76,56 +68,36 @@ export default function LiveDemoStudioPage() {
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
-              navigateMember(
-                `/g/${ironforge.slug}/checkin?k=${encodeURIComponent(key)}&as=member1@gymos.test`,
-              )
-            }
+            onClick={() => navigateMember('/app/scan')}
           >
             <QrCode className="h-3.5 w-3.5 text-accent" />
-            1. Member scans QR
+            1. Member Scan
           </Button>
           <Button
             size="sm"
             variant="outline"
-            onClick={() =>
-              navigateMember(
-                `/g/${ironforge.slug}/checkin?k=${encodeURIComponent(key)}&as=expired.ironforge@gymos.test`,
-              )
-            }
-          >
-            <AlertCircle className="h-3.5 w-3.5 text-danger" />
-            2. Plan expires
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => navigateMember('/app/shift?as=member1@gymos.test')}
+            onClick={() => navigateMember('/app/shift')}
           >
             <ArrowRightLeft className="h-3.5 w-3.5 text-info" />
-            3. Request shift
+            2. Request shift
           </Button>
           <Button
             size="sm"
             variant="outline"
             onClick={() =>
-              navigateDesk('/gym/ironforge-kukatpally/shifts?as=desk.ironforge@gymos.test')
+              navigateDesk(`/gym/${ironforgeSlug}/shifts`)
             }
           >
             <CheckCircle2 className="h-3.5 w-3.5 text-success" />
-            4. Desk approves
+            3. Desk shifts
           </Button>
           <Button
             size="sm"
             variant="outline"
-            onClick={() => navigateMember('/app/workouts/new?as=member1@gymos.test')}
+            onClick={() => navigateMember('/app/workouts/new')}
           >
             <Dumbbell className="h-3.5 w-3.5 text-ember" />
-            5. Log workout
-          </Button>
-          <Button size="sm" variant="ghost" onClick={handleReset}>
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset
+            4. Log workout
           </Button>
         </div>
       </header>

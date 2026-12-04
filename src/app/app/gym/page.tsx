@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { MapPin, Phone, Megaphone, ArrowRightLeft } from 'lucide-react';
 import { useAuth, useDbVersion } from '@/hooks/use-gymos';
 import { getMemberGymBundle } from '@/lib/api';
-import { pickPrimaryMembership } from '../layout';
+import { pickPrimaryMembership } from '@/lib/membership';
 import { formatDateIST, formatINR, formatTimeIST } from '@/lib/format';
 import { CrowdMeter } from '@/components/shared/CrowdMeter';
 import { EmptyState } from '@/components/shared/EmptyState';

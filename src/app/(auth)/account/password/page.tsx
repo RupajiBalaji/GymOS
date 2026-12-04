@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { getClientAuthContext, getDefaultLandingPath, mockChangePassword } from '@/lib/api';
+import { changePassword, getClientAuthContext, getDefaultLandingPath } from '@/lib/api';
 import { changePasswordSchema } from '@/lib/validation/schemas';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +16,7 @@ export default function ChangePasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     const parsed = changePasswordSchema.safeParse({ password, confirmPassword });
@@ -25,13 +25,13 @@ export default function ChangePasswordPage() {
       return;
     }
 
-    const res = mockChangePassword(parsed.data.password);
+    const res = await changePassword(parsed.data.password);
     if (!res.ok) {
       setError(res.error ?? 'Could not update password');
       return;
     }
     toast.success('Password updated');
-    const ctx = getClientAuthContext();
+    const ctx = await getClientAuthContext();
     router.push(getDefaultLandingPath(ctx));
   };
 

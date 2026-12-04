@@ -8,7 +8,6 @@ import {
   Smartphone,
   QrCode,
   MonitorPlay,
-  PlaySquare,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-gymos';
 import {
@@ -81,13 +80,6 @@ export function AppSwitcher({ currentSlug }: { currentSlug?: string }) {
           </DropdownMenuItem>
         )}
 
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/demo">
-            <PlaySquare className="h-4 w-4 text-info" />
-            <span>Live Demo Studio</span>
-          </Link>
-        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

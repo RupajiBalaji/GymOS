@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb, listAnnouncements } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { listAnnouncements } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { AnnouncementsClient } from '@/components/members/AnnouncementsClient';
@@ -15,7 +15,7 @@ export default function AnnouncementsPage() {
   const dbVersion = useDbVersion();
   const [items, setItems] = useState<Announcement[] | null>(null);
 
-  const gym = hydrated ? getDb().gyms.find((g) => g.slug === params.slug) : null;
+  const { gym } = useGym(params.slug);
 
   useEffect(() => {
     if (!gym) return;

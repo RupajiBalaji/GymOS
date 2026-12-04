@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Download, KeyRound, LogOut, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Profile } from '@/types/database';
-import { exportMyData, mockSignOut, updateProfile } from '@/lib/api';
+import { exportMyData, signOut, updateProfile } from '@/lib/api';
 import { toUserMessage } from '@/lib/errors';
 import { Avatar } from '@/components/shared/Avatar';
 import { Button } from '@/components/ui/button';
@@ -176,8 +176,8 @@ export function ProfileClient({
           <Button
             variant="destructive"
             className="w-full justify-start"
-            onClick={() => {
-              mockSignOut();
+            onClick={async () => {
+              await signOut();
               router.push('/login');
             }}
           >

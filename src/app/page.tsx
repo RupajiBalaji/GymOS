@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Dumbbell,
   QrCode,
@@ -8,14 +10,28 @@ import {
   Building2,
   ArrowRight,
   CheckCircle2,
-  PlaySquare,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-gymos';
-import { getDefaultLandingPath } from '@/lib/api';
+import { getDefaultLandingPath, listActiveGyms } from '@/lib/api';
+import type { Gym } from '@/types/domain';
 import { Button } from '@/components/ui/button';
 
 export default function HomePage() {
+  const router = useRouter();
   const { hydrated, ctx } = useAuth();
+  const [gyms, setGyms] = useState<Gym[]>([]);
+  const [selectedSlug, setSelectedSlug] = useState('');
+
+  useEffect(() => {
+    void listActiveGyms()
+      .then((list) => {
+        setGyms(list);
+        if (list[0]) setSelectedSlug(list[0].slug);
+      })
+      .catch(() => {});
+  }, []);
+
   const landingHref = hydrated && ctx.user ? getDefaultLandingPath(ctx) : '/login';
 
   return (
@@ -29,14 +45,8 @@ export default function HomePage() {
             <span className="font-display text-2xl font-bold tracking-wider">GymOS</span>
           </Link>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" asChild>
-              <Link href="/demo">
-                <PlaySquare className="h-4 w-4 text-accent" />
-                Live Demo Studio
-              </Link>
-            </Button>
             <Button variant="outline" asChild>
-              <Link href="/login">Log in</Link>
+              <Link href="/login">Member Login</Link>
             </Button>
             {hydrated && ctx.user ? (
               <Button asChild>
@@ -44,7 +54,7 @@ export default function HomePage() {
               </Button>
             ) : (
               <Button asChild>
-                <Link href="/signup">Sign up</Link>
+                <Link href="/signup">Member Sign Up</Link>
               </Button>
             )}
           </div>
@@ -58,30 +68,60 @@ export default function HomePage() {
             <div className="grid items-center gap-10 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-3 py-1 text-xs font-semibold text-accent">
-                  Built for Indian Gyms · Interactive Demo Ready
+                  Multi-Gym ERP &amp; Member Companion
                 </span>
                 <h1 className="mt-4 font-display text-5xl font-bold leading-[0.95] tracking-wide sm:text-7xl">
                   TRAIN. TRACK. <span className="text-accent">REPEAT.</span>
                 </h1>
                 <p className="mt-4 max-w-xl text-base text-muted sm:text-lg">
-                  The multi-gym ERP and member companion. 5-second wall QR check-ins, manual
-                  subscription ledger with full audit trail, and private workout &amp; Indian diet
-                  tracking.
+                  5-second wall QR check-ins, manual subscription ledger with full audit trail, and
+                  private workout &amp; Indian diet tracking — built for modern gyms and their
+                  members.
                 </p>
+
                 <div className="mt-8 flex flex-wrap gap-3">
                   <Button size="lg" asChild>
-                    <Link href="/demo">
-                      <PlaySquare className="h-4 w-4" />
-                      Try the Live Demo Studio
-                    </Link>
-                  </Button>
-                  <Button size="lg" variant="outline" asChild>
                     <Link href="/login">
-                      Enter as Admin / Staff / Member
+                      Member Sign In
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </Button>
+                  <Button size="lg" variant="outline" asChild>
+                    <Link href="/signup">Create Member Account</Link>
+                  </Button>
                 </div>
+
+                {/* Dedicated Gym Partner Portal Selector */}
+                {gyms.length > 0 && (
+                  <div className="mt-8 max-w-md rounded-[14px] border border-border bg-surface/90 p-4">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted">
+                      <Building2 className="h-3.5 w-3.5 text-accent" />
+                      Gym Owner &amp; Front Desk Portal
+                    </p>
+                    <div className="mt-2.5 flex gap-2">
+                      <select
+                        aria-label="Select your gym"
+                        value={selectedSlug}
+                        onChange={(e) => setSelectedSlug(e.target.value)}
+                        className="h-10 flex-1 rounded-[10px] border border-border bg-elevated px-3 text-sm text-text"
+                      >
+                        {gyms.map((g) => (
+                          <option key={g.id} value={g.slug}>
+                            {g.name} {g.city ? `· ${g.city}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          if (selectedSlug) router.push(`/gym/${selectedSlug}/login`);
+                        }}
+                      >
+                        Gym Login
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Member Pass Preview */}
@@ -163,6 +203,10 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-muted sm:flex-row sm:px-6">
           <p>© {new Date().getFullYear()} GymOS. Multi-gym platform.</p>
           <div className="flex items-center gap-4">
+            <Link href="/admin/login" className="inline-flex items-center gap-1 hover:text-text">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Admin Portal
+            </Link>
             <Link href="/terms" className="hover:text-text">
               Terms
             </Link>

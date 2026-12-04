@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth, useDbVersion } from '@/hooks/use-gymos';
 import { getMemberHomeBundle } from '@/lib/api';
-import { pickPrimaryMembership } from './layout';
+import { pickPrimaryMembership } from '@/lib/membership';
 import { buildWeekDots } from '@/lib/streaks';
 import { daysLeft, formatDateIST, nowIST } from '@/lib/format';
 import { StatusBadge } from '@/components/shared/StatusBadge';
@@ -51,20 +51,31 @@ export default function MemberHomePage() {
     announcements: Announcement[];
     crowd: number | null;
   } | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hydrated || !ctx.user) return;
     let active = true;
+    setLoadError(null);
     getMemberHomeBundle(membership)
       .then((res) => {
         if (active) setBundle(res);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (active) setLoadError(err instanceof Error ? err.message : 'Failed to load home data');
+      });
     return () => {
       active = false;
     };
   }, [hydrated, ctx.user?.id, membership?.id, membership?.membership_state, dbVersion, ctx.user, membership]);
 
+  if (loadError) {
+    return (
+      <div className="rounded-[14px] border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
+        {loadError}
+      </div>
+    );
+  }
   if (!hydrated || !ctx.user || !bundle) {
     return <MemberHomeSkeleton />;
   }

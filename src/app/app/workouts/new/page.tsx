@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/hooks/use-gymos';
 import { getExercisesAndHistory } from '@/lib/api';
-import { pickPrimaryMembership } from '../../layout';
+import { pickPrimaryMembership } from '@/lib/membership';
 import { MemberHomeSkeleton } from '@/components/shared/Skeletons';
 import { NewWorkoutClient } from '@/components/member-app/NewWorkoutClient';
 import type { Exercise, WorkoutSession, WorkoutSet } from '@/types/domain';

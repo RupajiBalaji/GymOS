@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 
 const ACTION_LABELS: Record<string, string> = {
+  'member.created': 'Member created',
   'subscription.recorded': 'Subscription recorded',
   'subscription.voided': 'Subscription voided',
   'member.removed': 'Member removed',

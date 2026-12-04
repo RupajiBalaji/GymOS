@@ -15,7 +15,7 @@ import {
   Dumbbell,
   UserX,
 } from 'lucide-react';
-import { checkinViaQr, getSimulatedLocation } from '@/lib/api';
+import { checkinViaQr } from '@/lib/api';
 import { toUserMessage } from '@/lib/errors';
 import { formatDateIST } from '@/lib/format';
 import { Button } from '@/components/ui/button';
@@ -60,10 +60,9 @@ export function QrCheckinClient({
     let lat: number | null = null;
     let lng: number | null = null;
 
-    // Only attempt browser geolocation if simulated location is 'near' and geofence is enforced
+    // Attempt browser geolocation when geofence is enforced
     if (
       geofenceEnforced &&
-      getSimulatedLocation() === 'near' &&
       typeof navigator !== 'undefined' &&
       'geolocation' in navigator
     ) {
@@ -78,7 +77,7 @@ export function QrCheckinClient({
         lat = pos.coords.latitude;
         lng = pos.coords.longitude;
       } catch {
-        // Mock API handles fallback when simulated location is 'near'
+        // Handled by checkinViaQr RPC response (location_required)
       }
     }
 

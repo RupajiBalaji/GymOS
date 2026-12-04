@@ -1,33 +1,40 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
+import { getGymById } from '@/lib/api';
 import { MemberShell } from '@/components/layout/MemberShell';
 import { MemberHomeSkeleton } from '@/components/shared/Skeletons';
-import type { MemberOverview } from '@/types/domain';
-
-export function pickPrimaryMembership(memberships: MemberOverview[]): MemberOverview | null {
-  if (memberships.length === 0) return null;
-  return (
-    memberships.find((m) => m.membership_state === 'active' || m.membership_state === 'expiring') ??
-    memberships.find((m) => m.membership_state === 'pending') ??
-    memberships.find((m) => m.state === 'active') ??
-    memberships[0]
-  );
-}
+import { pickPrimaryMembership } from '@/lib/membership';
 
 export default function MemberAppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { hydrated, ctx } = useAuth();
   useDbVersion();
 
+  const primary = pickPrimaryMembership(ctx.memberships);
+  const [gymName, setGymName] = useState<string | null>(null);
+
   useEffect(() => {
     if (hydrated && !ctx.user) {
       router.replace('/login?next=/app');
     }
   }, [hydrated, ctx.user, router]);
+
+  useEffect(() => {
+    let active = true;
+    if (!primary?.gym_id) {
+      setGymName(null);
+      return;
+    }
+    void getGymById(primary.gym_id).then((g) => {
+      if (active) setGymName(g?.name ?? null);
+    });
+    return () => {
+      active = false;
+    };
+  }, [primary?.gym_id]);
 
   if (!hydrated || !ctx.user) {
     return (
@@ -36,11 +43,6 @@ export default function MemberAppLayout({ children }: { children: React.ReactNod
       </div>
     );
   }
-
-  const primary = pickPrimaryMembership(ctx.memberships);
-  const gymName = primary
-    ? getDb().gyms.find((g) => g.id === primary.gym_id)?.name ?? null
-    : null;
 
   const userName = ctx.profile?.full_name || ctx.user.email;
   const staffHref = ctx.isPlatformAdmin

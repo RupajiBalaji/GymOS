@@ -1,8 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb } from '@/lib/api';
+import { useAuth, useGym } from '@/hooks/use-gymos';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { Forbidden403 } from '@/components/shared/Forbidden403';
@@ -11,11 +10,9 @@ import { SettingsClient } from '@/components/members/SettingsClient';
 export default function SettingsPage() {
   const params = useParams<{ slug: string }>();
   const { hydrated, ctx } = useAuth();
-  useDbVersion();
+  const { gym, loading } = useGym(params.slug);
 
-  if (!hydrated) return <TableSkeleton />;
-
-  const gym = getDb().gyms.find((g) => g.slug === params.slug);
+  if (!hydrated || loading) return <TableSkeleton />;
   if (!gym) return null;
 
   const sr = ctx.staffRoles.find((r) => r.gym_id === gym.id);

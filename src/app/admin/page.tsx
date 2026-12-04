@@ -16,20 +16,31 @@ export default function AdminPage() {
   const { hydrated, ctx } = useAuth();
   const dbVersion = useDbVersion();
   const [gyms, setGyms] = useState<PlatformOverviewGym[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hydrated || !ctx.isPlatformAdmin) return;
     let active = true;
+    setLoadError(null);
     platformOverview()
       .then((res) => {
         if (active) setGyms(res);
       })
-      .catch(() => {});
+      .catch((err) => {
+        if (active) setLoadError(err instanceof Error ? err.message : 'Failed to load platform overview');
+      });
     return () => {
       active = false;
     };
   }, [hydrated, ctx.isPlatformAdmin, dbVersion]);
 
+  if (loadError) {
+    return (
+      <div className="rounded-[14px] border border-danger/30 bg-danger-soft p-6 text-sm text-danger">
+        {loadError}
+      </div>
+    );
+  }
   if (!hydrated || !gyms) return <DashboardSkeleton />;
 
   const totalActive = gyms.reduce((s, g) => s + Number(g.active_members), 0);

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Eye, EyeOff } from 'lucide-react';
 import { toast } from 'sonner';
-import { mockSignUp } from '@/lib/api';
+import { signUp } from '@/lib/api';
 import { sanitizeNextPath } from '@/lib/safe-redirect';
 import { signupSchema } from '@/lib/validation/schemas';
 import { Button } from '@/components/ui/button';
@@ -27,7 +27,7 @@ function SignupForm() {
   const [consent, setConsent] = useState(false);
   const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     const parsed = signupSchema.safeParse({
@@ -42,7 +42,7 @@ function SignupForm() {
       return;
     }
 
-    const res = mockSignUp({
+    const res = await signUp({
       fullName: parsed.data.fullName,
       email: parsed.data.email,
       password: parsed.data.password,

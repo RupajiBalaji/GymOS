@@ -2,8 +2,8 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { useAuth, useDbVersion } from '@/hooks/use-gymos';
-import { getDb, listRenewals } from '@/lib/api';
+import { useAuth, useDbVersion, useGym } from '@/hooks/use-gymos';
+import { listRenewals } from '@/lib/api';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { TableSkeleton } from '@/components/shared/Skeletons';
 import { RenewalsClient } from '@/components/members/RenewalsClient';
@@ -19,7 +19,7 @@ function RenewalsContent() {
   const w = wParam === '15' || wParam === '30' || wParam === 'expired' ? wParam : '7';
 
   const [data, setData] = useState<{ members: MemberOverview[]; plans: Plan[] } | null>(null);
-  const gym = hydrated ? getDb().gyms.find((g) => g.slug === params.slug) : null;
+  const { gym } = useGym(params.slug);
 
   useEffect(() => {
     if (!gym) return;
